@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTR X CRHASS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif}
+header{background:#151515;padding:20px;border-bottom:2px solid #e00020}
+header h2{margin:0;color:#ff233e}
+header p{color:#aaa;font-size:12px}
+.container{padding:18px;max-width:650px;margin:auto}
+.card{background:#171717;border:1px solid #333;border-radius:14px;padding:17px;margin:14px 0}
+h3{color:#ff3049;margin-top:0}
+.price{font-size:23px;color:#ff3049;font-weight:bold}
+small{color:#aaa}
+button{background:#e00020;color:white;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer}
+button:hover{background:#a90018}
+input,select{width:100%;padding:13px;margin:8px 0;background:#101010;border:1px solid #444;color:white;border-radius:8px}
+.nav{display:flex;gap:8px;position:sticky;bottom:0;background:#111;padding:12px;justify-content:space-around}
+.nav button{flex:1;padding:12px 5px;font-size:12px}
+.page{display:none}.page.active{display:block}
+.stat{display:flex;justify-content:space-between;border-bottom:1px solid #333;padding:12px 0}
+footer{text-align:center;color:#777;padding:25px;font-size:12px}
+.qr{width:200px;max-width:100%;display:block;margin:15px auto}
+</style>
+</head>
+<body>
+
+<header>
+<h2>GTR X CRHASS</h2>
+<p>PREMIUM ACCESS STORE</p>
+</header>
+
+<div class="container">
+
+<section id="home" class="page active">
+<div class="card">
+<h3>WELCOME TO GTR X CRHASS</h3>
+<p>Selamat datang di toko resmi akses aplikasi.</p>
+<p>Pelayanan pemesanan tersedia setiap hari.</p>
+</div>
+
+<h3>LIST HARGA AKSES</h3>
+<div id="products"></div>
+</section>
+
+<section id="order" class="page">
+<div class="card">
+<h3>FORM PEMESANAN</h3>
+<form id="orderForm">
+<label>Nama lengkap</label>
+<input id="name" required placeholder="Nama kamu">
+
+<label>Gmail</label>
+<input id="email" type="email" required placeholder="nama@gmail.com">
+
+<label>Nomor telepon</label>
+<input id="phone" type="tel" required placeholder="08xxxxxxxxxx">
+
+<label>Username akun baru</label>
+<input id="username" required placeholder="Buat username">
+
+<label>Password akun baru</label>
+<input id="password" type="password" minlength="8" required placeholder="Buat password minimal 8 karakter">
+
+<label>Pilih paket</label>
+<select id="package"></select>
+
+<button type="submit" style="width:100%">BUAT PESANAN</button>
+</form>
+<p><small>Gunakan password baru khusus akun aplikasi. Jangan masukkan password Gmail.</small></p>
+</div>
+</section>
+
+<section id="payment" class="page">
+<div class="card">
+<h3>PEMBAYARAN QRIS</h3>
+<p>Silakan gunakan QRIS resmi penjual.</p>
+<img id="qrPreview" class="qr" style="display:none">
+<input type="file" id="qrUpload" accept="image/*">
+<p id="paymentInfo">QRIS belum diatur oleh Developer.</p>
+<button onclick="show('home')">KEMBALI KE TOKO</button>
+</div>
+</section>
+
+<section id="developer" class="page">
+<div class="card" id="devLogin">
+<h3>DEVELOPER LOGIN</h3>
+<input id="devPassword" type="password" placeholder="Password developer">
+<button onclick="loginDev()">LOGIN</button>
+</div>
+
+<div id="devPanel" style="display:none">
+<div class="card">
+<h3>DEVELOPER DASHBOARD</h3>
+<div class="stat"><span>Total pesanan</span><b id="total">0</b></div>
+<div class="stat"><span>Pengunjung halaman</span><b id="visitors">0</b></div>
+<div class="stat"><span>Pesanan menunggu</span><b id="pending">0</b></div>
+</div>
+
+<div class="card">
+<h3>DATA PESANAN</h3>
+<div id="orders"></div>
+</div>
+
+<div class="card">
+<h3>PENGATURAN QRIS</h3>
+<p>Upload gambar QRIS milik kamu.</p>
+<input type="file" id="devQR" accept="image/*">
+<button onclick="saveQR()">SIMPAN QRIS</button>
+</div>
+
+<div class="card">
+<h3>STATUS PESANAN</h3>
+<p>Developer dapat memperbarui status pesanan.</p>
+<div id="manage"></div>
+</div>
+
+<button onclick="logoutDev()">LOGOUT DEVELOPER</button>
+</div>
+</section>
+
+<section id="settings" class="page">
+<div class="card">
+<h3>PENGATURAN TEMA</h3>
+<label>Warna aksen</label>
+<input type="color" id="themeColor" value="#e00020">
+</div>
+</section>
+
+</div>
+
+<div class="nav">
+<button onclick="show('home')">TOKO</button>
+<button onclick="show('order')">PESAN</button>
+<button onclick="show('developer')">DEV</button>
+<button onclick="show('settings')">TEMA</button>
+</div>
+
+<footer>
+GTR X CRHASS<br>
+BY DENZVORA OFFICIAL
+</footer>
+
+<script>
+const packages=[
+["Member 1 Hari",2000],
+["Member 2 Hari",4000],
+["Member 3 Hari",8000],
+["Member 9 Hari",10000],
+["Member 1 Bulan",20000],
+["Full Up Permanent",40000],
+["Reseller Permanent",80000],
+["Owner Permanent",100000]
+];
+
+let orders=JSON.parse(localStorage.getItem("gtr_orders")||"[]");
+let qr=localStorage.getItem("gtr_qr")||"";
+
+function rupiah(n){
+return "Rp"+n.toLocaleString("id-ID");
+}
+
+function renderProducts(){
+document.getElementById("products").innerHTML=packages.map((p,i)=>`
+<div class="card">
+<h3>${p[0]}</h3>
+<div class="price">${rupiah(p[1])}</div>
+<button onclick="selectPackage(${i})">PESAN SEKARANG</button>
+</div>`).join("");
+
+document.getElementById("package").innerHTML=packages.map((p,i)=>
+`<option value="${i}">${p[0]} - ${rupiah(p[1])}</option>`).join("");
+}
+
+function show(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+if(id==="developer")updateDev();
+}
+
+function selectPackage(i){
+document.getElementById("package").value=i;
+show("order");
+}
+
+document.getElementById("orderForm").addEventListener("submit",e=>{
+e.preventDefault();
+let i=Number(document.getElementById("package").value);
+let p=packages[i];
+
+let order={
+id:Date.now(),
+name:document.getElementById("name").value,
+email:document.getElementById("email").value,
+phone:document.getElementById("phone").value,
+username:document.getElementById("username").value,
+package:p[0],
+price:p[1],
+status:"Menunggu pembayaran",
+date:new Date().toLocaleString("id-ID")
+};
+
+orders.push(order);
+localStorage.setItem("gtr_orders",JSON.stringify(orders));
+
+alert("Pesanan berhasil dibuat. Silakan lanjutkan pembayaran.");
+document.getElementById("orderForm").reset();
+show("payment");
+});
+
+function loginDev(){
+if(document.getElementById("devPassword").value==="2001aja"){
+document.getElementById("devLogin").style.display="none";
+document.getElementById("devPanel").style.display="block";
+updateDev();
+}else{
+alert("Password salah!");
+}
+}
+
+function logoutDev(){
+document.getElementById("devPanel").style.display="none";
+document.getElementById("devLogin").style.display="block";
+document.getElementById("devPassword").value="";
+}
+
+function updateDev(){
+document.getElementById("total").textContent=orders.length;
+document.getElementById("visitors").textContent=
+localStorage.getItem("gtr_visits")||"0";
+document.getElementById("pending").textContent=
+orders.filter(o=>o.status==="Menunggu pembayaran").length;
+
+document.getElementById("orders").innerHTML=orders.map(o=>`
+<div class="card">
+<b>${o.name}</b><br>
+<small>${o.package} - ${rupiah(o.price)}</small><br>
+<small>${o.phone}</small><br>
+<small>Status: ${o.status}</small>
+</div>`).join("")||"Belum ada pesanan.";
+
+document.getElementById("manage").innerHTML=orders.map((o,i)=>`
+<div class="card">
+<b>${o.name}</b>
+<select onchange="changeStatus(${i},this.value)">
+<option ${o.status==="Menunggu pembayaran"?"selected":""}>Menunggu pembayaran</option>
+<option ${o.status==="Pembayaran diterima"?"selected":""}>Pembayaran diterima</option>
+<option ${o.status==="Selesai"?"selected":""}>Selesai</option>
+<option ${o.status==="Dibatalkan"?"selected":""}>Dibatalkan</option>
+</select>
+</div>`).join("");
+}
+
+function changeStatus(i,status){
+orders[i].status=status;
+localStorage.setItem("gtr_orders",JSON.stringify(orders));
+updateDev();
+}
+
+function saveQR(){
+let file=document.getElementById("devQR").files[0];
+if(!file)return alert("Pilih gambar QRIS terlebih dahulu");
+let reader=new FileReader();
+reader.onload=()=>{
+qr=reader.result;
+try{
+localStorage.setItem("gtr_qr",qr);
+showQR();
+alert("QRIS tersimpan di browser ini");
+}catch(e){
+alert("Gambar terlalu besar. Gunakan gambar lebih kecil.");
+}
+};
+reader.readAsDataURL(file);
+}
+
+function showQR(){
+let img=document.getElementById("qrPreview");
+if(qr){
+img.src=qr;
+img.style.display="block";
+document.getElementById("paymentInfo").textContent="Silakan scan QRIS untuk membayar.";
+}
+}
+
+document.getElementById("qrUpload").addEventListener("change",e=>{
+let file=e.target.files[0];
+if(!file)return;
+let reader=new FileReader();
+reader.onload=()=>{
+document.getElementById("qrPreview").src=reader.result;
+document.getElementById("qrPreview").style.display="block";
+};
+reader.readAsDataURL(file);
+});
+
+document.getElementById("themeColor").addEventListener("input",e=>{
+document.documentElement.style.setProperty("--accent",e.target.value);
+document.querySelectorAll("h3,.price").forEach(el=>el.style.color=e.target.value);
+});
+
+let visits=Number(localStorage.getItem("gtr_visits")||0)+1;
+localStorage.setItem("gtr_visits",visits);
+
+renderProducts();
+showQR();
+</script>
+</body>
+</html>
